@@ -3,8 +3,9 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Download } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { cn, errMsg, localISO, rupiah } from "@/lib/format";
+import { cn, errMsg, localISO, rupiah, tanggal } from "@/lib/format";
 import { Alert, Button, Card, Input, PageHeader, Td, Th } from "@/components/ui";
+import { PrintControls, PrintFoot, PrintHead, PrintStyle, usePrintOpts } from "@/components/report-print";
 
 type TB = {
   account_id: string; code: string; name: string; parent_code: string | null; parent_name: string | null;
@@ -30,6 +31,7 @@ export function FinReport({ mode }: { mode: Mode }) {
   const [hideZero, setHideZero] = useState(true);
   const [data, setData] = useState<TB[]>([]);
   const [err, setErr] = useState("");
+  const [popts, setPopts] = usePrintOpts("portrait");
 
   useEffect(() => {
     const t = setTimeout(async () => {
@@ -44,11 +46,15 @@ export function FinReport({ mode }: { mode: Mode }) {
   const sub = mode === "bs" ? `Per ${to}` : `${from} s/d ${to}`;
 
   return (
-    <div className="pb-10">
-      <PageHeader title={title} sub={sub}>
-        <Button variant="outline" onClick={() => exportCsv(mode, title, data)}><Download size={14} /> Export CSV</Button>
-        <Button variant="outline" onClick={() => window.print()}>Cetak</Button>
-      </PageHeader>
+    <div className="rp-doc pb-10">
+      <PrintStyle opts={popts} />
+      <div className="no-print">
+        <PageHeader title={title} sub={sub}>
+          <Button variant="outline" onClick={() => exportCsv(mode, title, data)}><Download size={14} /> Export CSV</Button>
+          <PrintControls opts={popts} set={setPopts} />
+        </PageHeader>
+      </div>
+      <PrintHead title={title} sub={mode === "bs" ? `Per ${tanggal(to)}` : `Periode ${tanggal(from)} s/d ${tanggal(to)}`} info={hideZero ? [] : ["Termasuk akun bersaldo nol"]} />
       <div className="no-print mb-3 flex flex-wrap items-end gap-3">
         {mode !== "bs" && (
           <div className="w-44"><label className="mb-1 block text-xs text-zinc-500">Dari Tanggal</label>
@@ -65,6 +71,7 @@ export function FinReport({ mode }: { mode: Mode }) {
       {mode === "tb" ? <TrialBalance data={data} hideZero={hideZero} />
         : mode === "pl" ? <ProfitLoss data={data} hideZero={hideZero} />
         : <BalanceSheet data={data} hideZero={hideZero} />}
+      <PrintFoot opts={popts} />
     </div>
   );
 }
@@ -90,10 +97,10 @@ function TrialBalance({ data, hideZero }: { data: TB[]; hideZero: boolean }) {
   const ok = Math.abs(sum((r) => r.closing)) < 0.01;
   return (
     <>
-      <div className="mb-3">
+      <div className="no-print mb-3">
         <Alert kind={ok ? "success" : "error"}>{ok ? "Seimbang: total debit = total kredit." : `Tidak seimbang! Selisih ${rupiah(sum((r) => r.closing))}`}</Alert>
       </div>
-      <Card className="overflow-x-auto">
+      <Card className="rp-card overflow-x-auto">
         <table className="w-full">
           <thead>
             <tr><Th rowSpan={2}>Kode</Th><Th rowSpan={2}>Akun</Th>

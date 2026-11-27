@@ -10,7 +10,7 @@ import {
   ArrowLeftRight, BookOpen, Boxes, Building, ChartColumn, ChartPie, ChevronRight, ClipboardCheck, ClipboardList,
   Factory, FileText, FlaskConical, HandCoins, Hourglass, Landmark, LayoutDashboard, Layers, Library, ListTree,
   LogOut, NotebookPen, Package, PackageCheck, Printer, Receipt, Ruler, Scale, ScrollText, Settings, Shield,
-  ShoppingBag, ShoppingCart, Store, Tags, Truck, Undo2, UserRound, Users, Wallet, Warehouse, X,
+  ShoppingBag, ShoppingCart, Store, Tags, TriangleAlert, Truck, Undo2, UserRound, Users, Wallet, Warehouse, X,
   type LucideIcon,
 } from "lucide-react";
 import { DOCTYPES, MODULES, docUrl, type DocType } from "@/lib/doctypes";
@@ -38,6 +38,11 @@ const REPORT_ICON: Record<string, LucideIcon> = {
   "/reports/stock-balance": Layers, "/reports/batch-stock": Hourglass, "/reports/stock-ledger": BookOpen,
   "/reports/payable": Wallet, "/reports/receivable": Wallet,
   "/reports/general-ledger": Library, "/reports/trial-balance": Scale, "/reports/profit-loss": ChartColumn, "/reports/balance-sheet": ChartPie,
+  "/reports/stock-movement": ArrowLeftRight, "/reports/reorder": TriangleAlert,
+  "/reports/production": Factory, "/reports/production-materials": FlaskConical,
+  "/reports/purchase-invoices": Receipt, "/reports/purchase-items": ShoppingCart, "/reports/purchase-orders-pending": ClipboardList, "/reports/receipts": PackageCheck,
+  "/reports/sales-invoices": Receipt, "/reports/sales-items": ShoppingCart, "/reports/sales-orders-pending": ClipboardList, "/reports/deliveries": Truck,
+  "/reports/journal": NotebookPen,
   "/users": Users, "/print-designs": Printer, "/dm-layouts": Printer, "/audit-log": ScrollText,
 };
 
