@@ -66,7 +66,8 @@ export default function PrintDesignsPage() {
 
   return (
     <div className="pb-10">
-      <PageHeader title="Desain Cetakan" sub="Atur tata letak cetak grafis tiap dokumen. Dokumen tanpa desain memakai tata letak bawaan aplikasi.">
+      <PageHeader title="Desain Cetakan" sub="Atur tata letak cetak grafis (PDF / printer biasa) tiap dokumen. Untuk cetak dot-matrix Epson LX-310 Surat Jalan, pakai tombol Cetak LX-310 Surat Jalan.">
+        <Link href="/dm-layouts"><Button variant="outline">Cetak LX-310 Surat Jalan</Button></Link>
         {canEdit && <Button variant="primary" onClick={() => setAdding((v) => !v)}><Plus size={14} /> Desain Baru</Button>}
       </PageHeader>
 

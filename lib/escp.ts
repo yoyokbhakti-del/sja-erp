@@ -7,6 +7,8 @@
 // Satu "lembar" = kanvas 96 x 44 karakter. Huruf tebal disimpan per sel.
 // =====================================================================
 
+import { dnColWidths, mergeDn, type DnCfg } from "./dm-layout";
+
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 export const COLS = 96;
@@ -117,20 +119,38 @@ function hangBox(cv: Canvas, tb: number, ws: number[], i0: number, items: [strin
   });
 }
 
+// ------------------------- kolom Surat Jalan ---------------------------
+function dnCols(dn: DnCfg, qty: Col, sat: Col): Col[] {
+  const { ws } = dnColWidths(dn);
+  const get: Record<string, Col["v"]> = {
+    no: (_r, i) => i + 1, item_name: (r) => r.item?.name, item_code: (r) => r.item?.code,
+    batch: (r) => r.batch_allocation || r.batch_no, exp: (r) => tgl(r.expiry_date), mfg: (r) => tgl(r.mfg_date),
+    reg_no: (r) => r.item?.reg_number, qty: qty.v, uom: sat.v, blank: () => "",
+  };
+  return dn.cols.map((c, i) => {
+    const col: Col = { h: c.h, w: ws[i], a: c.a ?? (c.key === "qty" || c.key === "no" ? "r" : "l"), v: get[c.key] };
+    if (c.key === "qty") Object.assign(qty, col);   // supaya kotak Total Kuantitas menemukan kolomnya
+    return c.key === "qty" ? qty : col;
+  });
+}
+
 // ------------------------------- dokumen -------------------------------
-export function buildPages(key: string, doc: Row, rows: Row[], company: Row): Canvas[] {
+export function buildPages(key: string, doc: Row, rows: Row[], company: Row, dnRaw?: unknown): Canvas[] {
   const isPay = key === "payment_entries";
-  // Surat Jalan memakai huruf lebih besar: 10 cpi -> 80 kolom
-  const big = key === "delivery_notes";
+  // Surat Jalan: tata letak dari Pengaturan Cetak LX-310 (bawaan bila belum diatur)
+  const dn: DnCfg | null = key === "delivery_notes" ? mergeDn(dnRaw) : null;
+  // Surat Jalan memakai huruf lebih besar: 10 cpi -> 80 kolom (bisa diganti 12 cpi -> 96 kolom)
+  const big = !!dn && dn.cpi === 10;
   const W = big ? 80 : COLS;
+  const RPP = dn ? dn.rowsPerPage : ROWS_PER_PAGE;
   // Surat Jalan: kolom kanan lebih ramping supaya alamat customer dapat tempat lebih lebar
-  const rkW = big ? 10 : 11, rvW = big ? 18 : 21;
+  const rkW = dn || big ? 10 : 11, rvW = big ? 18 : dn ? 22 : 21;
   const rightX = W - (rkW + 2 + rvW);           // awal kolom data kanan
   const leftW = rightX - 14;                    // lebar nilai data kiri
   const priced = key === "sales_invoices" || key === "purchase_orders";
   const head = ascii(company.print_name || company.name || "").toUpperCase();
   const signer = head.replace(/\bGROUP\b/, "").replace(/^(CV|PT)\.?\s*/, "").trim();
-  const title =
+  const title = dn ? ascii(dn.title).toUpperCase() :
     key === "sales_invoices" ? "INVOICE" :
     key === "delivery_notes" ? "SURAT JALAN" :
     key === "purchase_orders" ? "PURCHASE ORDER" :
@@ -157,12 +177,7 @@ export function buildPages(key: string, doc: Row, rows: Row[], company: Row): Ca
     { h: "Disk%", w: 5, a: "r", v: (r) => (Number(r.discount_percent) ? n0(r.discount_percent) : "") },
     { h: "Diskon", w: 10, a: "r", v: (r) => (Number(r.discount_percent) ? n0(gross(r) - Number(r.amount)) : "") },
     { h: "Jumlah", w: 13, a: "r", v: (r) => n0(r.amount) },
-  ] : key === "delivery_notes" ? [
-    No,
-    { h: "Nama Barang", w: 34, v: (r) => r.item?.name },
-    { h: "No. Batch", w: 23, v: (r) => r.batch_allocation || r.batch_no },
-    qty, sat,
-  ] : [
+  ] : dn ? dnCols(dn, qty, sat) : [
     No,
     { h: "Nama Barang", w: 33, v: (r) => r.item?.name },
     { h: "No. Batch", w: 16, v: (r) => r.batch_no },
@@ -178,7 +193,7 @@ export function buildPages(key: string, doc: Row, rows: Row[], company: Row): Ca
   const termDays = doc.due_date && doc.posting_date
     ? Math.round((new Date(doc.due_date).getTime() - new Date(doc.posting_date).getTime()) / 86400000)
     : p?.payment_terms_days;
-  const partyLabel = key === "purchase_orders" || key === "purchase_receipts" ? "Supplier"
+  const partyLabel = dn ? dn.partyLabel : key === "purchase_orders" || key === "purchase_receipts" ? "Supplier"
     : isPay ? (doc.payment_type === "Bayar" ? "Dibayar ke" : "Terima dari") : "Pelanggan";
   const so = doc.sales_order_id__l ?? doc.delivery_note_id__l?.sales_order_id__l;
   const wh = (k: string) => doc[`${k}__l`]?.name;
@@ -193,7 +208,10 @@ export function buildPages(key: string, doc: Row, rows: Row[], company: Row): Ca
     [partyLabel, p?.name ?? "", true],
   ] : [[partyLabel, p?.name ?? "", true]];
 
-  const rightKV: [string, string][] = ([
+  const rightKV: [string, string][] = dn ? dn.right.map((x) => [x.label, ascii(({
+    date: tgl(doc.posting_date), no: doc.name, so: so?.name, po: so?.po_no, vehicle: doc.vehicle_no,
+    driver: doc.driver_name, wh: wh("set_warehouse_id"), cust_code: p?.code,
+  } as Record<string, unknown>)[x.key])] as [string, string]) : ([
     ["Tanggal", tgl(doc.posting_date ?? doc.transaction_date)],
     ["No.", doc.name],
     ...(key === "sales_invoices" ? [["No. SJ", doc.delivery_note_id__l?.name], ["No. FP", doc.faktur_pajak_no], ["No. PO", so?.po_no]] : []),
@@ -204,7 +222,7 @@ export function buildPages(key: string, doc: Row, rows: Row[], company: Row): Ca
   ] as [string, unknown][]).map(([k, v]) => [k, ascii(v)]);
 
   const chunks: Row[][] = [];
-  for (let i = 0; i < rows.length; i += ROWS_PER_PAGE) chunks.push(rows.slice(i, i + ROWS_PER_PAGE));
+  for (let i = 0; i < rows.length; i += RPP) chunks.push(rows.slice(i, i + RPP));
   if (!chunks.length) chunks.push([]);
 
   const addrLines = wrap([company.address, company.city].filter(Boolean).join(", "), big ? 56 : 62).slice(0, 2);
@@ -220,13 +238,14 @@ export function buildPages(key: string, doc: Row, rows: Row[], company: Row): Ca
     if (big) {
       // nama perusahaan huruf tebal biasa (tanpa GROUP), alamat & telepon huruf kecil
       cv.put(0, 0, head.replace(/\s*\bGROUP\b/, "").trim(), true);
-      const small = wrap([company.address, company.city].filter(Boolean).join(", "), 88).slice(0, 2);
-      if (company.phone) small.push(`Telp. ${ascii(company.phone)}`);
+      const small = dn && !dn.showCoAddress ? [] : wrap([company.address, company.city].filter(Boolean).join(", "), 88).slice(0, 2);
+      if (company.phone && (!dn || dn.showCoPhone)) small.push(`Telp. ${ascii(company.phone)}`);
       small.forEach((l, i) => cv.span(1 + i, 0, l, "small"));
     } else {
       cv.put(0, 0, head, true);
-      addrLines.forEach((l, i) => cv.put(1 + i, 0, l, true));
-      if (company.phone) cv.put(1 + addrLines.length, 0, ascii(company.phone), true);
+      const al = dn && !dn.showCoAddress ? [] : addrLines;
+      al.forEach((l, i) => cv.put(1 + i, 0, l, true));
+      if (company.phone && (!dn || dn.showCoPhone)) cv.put(1 + al.length, 0, ascii(company.phone), true);
     }
     if (doc.docstatus === 0) cv.right(3, W, "*** DRAFT - BELUM SAH ***", true);
     if (doc.docstatus === 2) cv.right(3, W, "*** DIBATALKAN ***", true);
@@ -245,10 +264,10 @@ export function buildPages(key: string, doc: Row, rows: Row[], company: Row): Ca
         // nama panjang: lanjut 1 baris (tebal)
         if (vl[1]) cv.put(r++, 13, fit(vl.slice(1).join(" "), leftW), !!b);
         const budget = t0 - r - (leftKV.length - ki - 1);
-        const addr = wrap([p.address, p.city].filter(Boolean).join(", "), leftW);
+        const addr = dn && !dn.showPartyAddr ? [] : wrap([p.address, p.city].filter(Boolean).join(", "), leftW);
         const digits = (x: unknown) => String(x ?? "").replace(/\D/g, "");
-        const phone = p.phone && !digits(p.address).includes(digits(p.phone)) ? wrap(`Telp. ${ascii(p.phone)}`, leftW).slice(0, 1) : [];
-        let npwp = p.npwp ? [`NPWP : ${ascii(p.npwp)}`] : [];
+        const phone = p.phone && (!dn || dn.showPartyPhone) && !digits(p.address).includes(digits(p.phone)) ? wrap(`Telp. ${ascii(p.phone)}`, leftW).slice(0, 1) : [];
+        let npwp = p.npwp && (!dn || dn.showPartyNpwp) ? [`NPWP : ${ascii(p.npwp)}`] : [];
         if (addr.length + phone.length + npwp.length > budget) npwp = [];
         const room = Math.max(0, budget - phone.length - npwp.length);
         const shown = addr.slice(0, room);
@@ -266,11 +285,11 @@ export function buildPages(key: string, doc: Row, rows: Row[], company: Row): Ca
     cv.put(t0, 0, line(ws, "┌", "┬", "┐"));
     cv.put(t0 + 1, 0, V + cols.map((c) => fit(c.h, c.w, c.a === "r" ? "r" : "l")).join(V) + V, true);
     cv.put(t0 + 2, 0, line(ws, "├", "┼", "┤"));
-    for (let i = 0; i < ROWS_PER_PAGE; i++) {
+    for (let i = 0; i < RPP; i++) {
       const row = pageRows[i];
-      cv.put(t0 + 3 + i, 0, V + cols.map((c) => (row ? fit(c.v(row, pi * ROWS_PER_PAGE + i), c.w, c.a) : " ".repeat(c.w))).join(V) + V);
+      cv.put(t0 + 3 + i, 0, V + cols.map((c) => (row ? fit(c.v(row, pi * RPP + i), c.w, c.a) : " ".repeat(c.w))).join(V) + V);
     }
-    const tb = t0 + 3 + ROWS_PER_PAGE;          // baris garis bawah tabel
+    const tb = t0 + 3 + RPP;          // baris garis bawah tabel
     cv.put(tb, 0, line(ws, "└", "┴", "┘"));
 
     if (!last) {
@@ -280,7 +299,8 @@ export function buildPages(key: string, doc: Row, rows: Row[], company: Row): Ca
 
     // ---------- bawah ----------
     const bottom = tb + 1;
-    if (!isPay) underBox(cv, tb, ws, cols.indexOf(qty), "Total Kuantitas ", n0(totalQty));
+    if (dn) { if (dn.totalQty && cols.indexOf(qty) > 0) underBox(cv, tb, ws, cols.indexOf(qty), ascii(dn.totalQtyLabel) + " ", n0(totalQty)); }
+    else if (!isPay) underBox(cv, tb, ws, cols.indexOf(qty), "Total Kuantitas ", n0(totalQty));
     else underBox(cv, tb, ws, cols.length - 1, "Total Rp ", n2(doc.paid_amount));
 
     if (priced) {
@@ -315,6 +335,12 @@ export function buildPages(key: string, doc: Row, rows: Row[], company: Row): Ca
       cv.put(bottom + 3, 0, "Terbilang :", true);
       words.slice(0, 2).forEach((w, i) => cv.put(bottom + 4 + i, 0, w));
       signs(cv, bottom + 7, [doc.payment_type === "Bayar" ? "Penerima" : "Penyetor", "Kasir", signer]);
+    } else if (dn) {
+      const nl = wrap(dn.note, big ? 46 : 54).slice(0, 2);
+      nl.forEach((w, i) => cv.put(bottom + i, 0, w));
+      if (dn.showRemarks && doc.remarks) cv.put(bottom + nl.length, 0, "Ket.: " + ascii(doc.remarks).slice(0, 48));
+      const sg = dn.signs.map((x) => ascii(x.replace(/\{perusahaan\}/gi, signer)));
+      if (sg.length) signs(cv, Math.min(bottom + 4, LINES - 7), sg);
     } else {
       const note = key === "delivery_notes"
         ? "Barang telah diterima dalam keadaan baik dan jumlah yang benar."
@@ -328,7 +354,8 @@ export function buildPages(key: string, doc: Row, rows: Row[], company: Row): Ca
 }
 
 function signs(cv: Canvas, r: number, labels: string[]) {
-  const w = 24, gap = Math.floor((cv.w - labels.length * w) / (labels.length + 1));
+  const w = Math.min(24, Math.floor((cv.w - 2 * (labels.length + 1)) / labels.length));
+  const gap = Math.floor((cv.w - labels.length * w) / (labels.length + 1));
   labels.forEach((l, i) => {
     const x = gap + i * (w + gap);
     cv.center(r, x, w, l, true);

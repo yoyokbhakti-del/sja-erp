@@ -38,7 +38,7 @@ const REPORT_ICON: Record<string, LucideIcon> = {
   "/reports/stock-balance": Layers, "/reports/batch-stock": Hourglass, "/reports/stock-ledger": BookOpen,
   "/reports/payable": Wallet, "/reports/receivable": Wallet,
   "/reports/general-ledger": Library, "/reports/trial-balance": Scale, "/reports/profit-loss": ChartColumn, "/reports/balance-sheet": ChartPie,
-  "/users": Users, "/print-designs": Printer, "/audit-log": ScrollText,
+  "/users": Users, "/print-designs": Printer, "/dm-layouts": Printer, "/audit-log": ScrollText,
 };
 
 type Entry = { href: string; label: string; Icon: LucideIcon };

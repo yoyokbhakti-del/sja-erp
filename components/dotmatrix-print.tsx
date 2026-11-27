@@ -66,8 +66,8 @@ async function connectQz(): Promise<QZ> {
   return qz;
 }
 
-export function DotMatrixPrint({ dtKey, doc, rows, company, onGraphic }: {
-  dtKey: string; doc: Row; rows: Row[]; company: Row; onGraphic: () => void;
+export function DotMatrixPrint({ dtKey, doc, rows, company, onGraphic, layout }: {
+  dtKey: string; doc: Row; rows: Row[]; company: Row; onGraphic: () => void; layout?: unknown;
 }) {
   const [opts, setOpts] = useState<Required<EscOpts>>(() => {
     const d = { nlq: true, dark: true, topMm: 0, roman: false };
@@ -79,7 +79,7 @@ export function DotMatrixPrint({ dtKey, doc, rows, company, onGraphic }: {
   const [busy, setBusy] = useState(false);
   const tried = useRef(false);
 
-  const pages = useMemo(() => buildPages(dtKey, doc, rows, company), [dtKey, doc, rows, company]);
+  const pages = useMemo(() => buildPages(dtKey, doc, rows, company, layout), [dtKey, doc, rows, company, layout]);
 
   useEffect(() => { lsSet(LS_OPTS, JSON.stringify(opts)); }, [opts]);
   useEffect(() => { document.title = `${doc.name} – cetak dot-matrix`; }, [doc.name]);
@@ -171,31 +171,43 @@ export function DotMatrixPrint({ dtKey, doc, rows, company, onGraphic }: {
         </div>
       </div>
 
-      <div className="dm-pages">
-        {pages.map((cv, i) => (
-          <div key={i} className="dm-paper">
-            <pre style={{ fontSize: `${FS[cv.cpi]}mm`, letterSpacing: `${(25.4 / cv.cpi - 0.6 * FS[cv.cpi]).toFixed(3)}mm` }}>{cv.ch.map((line, r) => (
-              <div key={r} style={{ position: "relative" }}>
-                {segments(line, cv.bold[r], 25.4 / cv.cpi)}
-                {(cv.spans[r] ?? []).map((sp, k) => {
-                  const cw = spanCharMm(cv.cpi, sp.style);
-                  // huruf lebar dicetak printer dengan meregang mendatar: tiru dengan scaleX(2)
-                  const sx = sp.style === "small" ? 1 : 2, sy = sp.style === "big" ? 2 : 1;
-                  const fs = sp.style === "small" ? 2.8 : sp.style === "wide" ? FS[12] : FS[cv.cpi];
-                  return (
-                    <span key={k} className={`sp sp-${sp.style}`} style={{
-                      left: `${sp.col * (25.4 / cv.cpi)}mm`, fontSize: `${fs}mm`,
-                      letterSpacing: `${(cw / sx - 0.6 * fs).toFixed(3)}mm`,
-                      transform: `scale(${sx}, ${sy})`, transformOrigin: "left top",
-                    }}>{sp.text}</span>
-                  );
-                })}
-              </div>
-            ))}</pre>
-          </div>
-        ))}
-      </div>
+      <DmPages pages={pages} />
     </div>
+  );
+}
+
+/** Pratinjau lembar continuous form (dipakai juga di Pengaturan Cetak LX-310). */
+export function DmPages({ pages, scale = 1 }: { pages: ReturnType<typeof buildPages>; scale?: number }) {
+  return (
+    <>
+      <style>{CSS}</style>
+      <div style={scale !== 1 ? { zoom: scale } : undefined}>
+        <div className="dm-pages">
+          {pages.map((cv, i) => (
+            <div key={i} className="dm-paper">
+              <pre style={{ fontSize: `${FS[cv.cpi]}mm`, letterSpacing: `${(25.4 / cv.cpi - 0.6 * FS[cv.cpi]).toFixed(3)}mm` }}>{cv.ch.map((line, r) => (
+                <div key={r} style={{ position: "relative" }}>
+                  {segments(line, cv.bold[r], 25.4 / cv.cpi)}
+                  {(cv.spans[r] ?? []).map((sp, k) => {
+                    const cw = spanCharMm(cv.cpi, sp.style);
+                    // huruf lebar dicetak printer dengan meregang mendatar: tiru dengan scaleX(2)
+                    const sx = sp.style === "small" ? 1 : 2, sy = sp.style === "big" ? 2 : 1;
+                    const fs = sp.style === "small" ? 2.8 : sp.style === "wide" ? FS[12] : FS[cv.cpi];
+                    return (
+                      <span key={k} className={`sp sp-${sp.style}`} style={{
+                        left: `${sp.col * (25.4 / cv.cpi)}mm`, fontSize: `${fs}mm`,
+                        letterSpacing: `${(cw / sx - 0.6 * fs).toFixed(3)}mm`,
+                        transform: `scale(${sx}, ${sy})`, transformOrigin: "left top",
+                      }}>{sp.text}</span>
+                    );
+                  })}
+                </div>
+              ))}</pre>
+            </div>
+          ))}
+        </div>
+      </div>
+    </>
   );
 }
 

@@ -73,6 +73,7 @@ export default function PrintPage() {
   const search = useSearchParams();
   const wanted = search.get("design");               // id desain | "bawaan" | null
   const [graphic, setGraphic] = useState(!!wanted);   // desain dipilih eksplisit -> langsung cetak grafis
+  const [dmLayout, setDmLayout] = useState<unknown>(undefined);   // undefined = sedang dimuat
   const [designs, setDesigns] = useState<{ id: string; name: string; is_default: boolean; config: unknown }[]>([]);
   const [designId, setDesignId] = useState<string>(wanted ?? "");
 
@@ -91,6 +92,8 @@ export default function PrintPage() {
     })();
     sb.from("companies").select("*").order("created_at").limit(1).single().then(({ data }) => setCompany(data as Row));
     // Desain cetakan (bila tabelnya belum ada / tak ada izin -> abaikan, pakai tata letak bawaan)
+    if (dt.key === "delivery_notes")
+      sb.from("dm_layouts").select("config").eq("doctype", dt.key).maybeSingle().then(({ data }) => setDmLayout(data?.config ?? null), () => setDmLayout(null));
     sb.from("print_designs").select("id,name,is_default,config").eq("doctype", dt.key).order("name")
       .then(({ data }) => setDesigns((data as typeof designs) ?? []));
   }, [dt, id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -102,10 +105,10 @@ export default function PrintPage() {
   const pickDesign = (v: string) => setDesignId(v);
 
   if (!dt) return <div style={{ padding: 40 }}>Dokumen tidak dikenal</div>;
-  if (!doc || !company) return <div style={{ padding: 40, color: "#71717a", fontFamily: "system-ui" }}>Memuat dokumen…</div>;
+  if (!doc || !company || (dt.key === "delivery_notes" && dmLayout === undefined)) return <div style={{ padding: 40, color: "#71717a", fontFamily: "system-ui" }}>Memuat dokumen…</div>;
 
   if (FORM_DOCS.has(dt.key)) {
-    if (!graphic) return <DotMatrixPrint dtKey={dt.key} doc={doc} rows={rows} company={company} onGraphic={() => setGraphic(true)} />;
+    if (!graphic) return <DotMatrixPrint dtKey={dt.key} doc={doc} rows={rows} company={company} onGraphic={() => setGraphic(true)} layout={dmLayout} />;
     if (design && activeDesign) {
       return <DesignPrint dt={dt} doc={doc} rows={rows} company={company} maker={maker} printedBy={printedBy}
         design={design} designs={designs} currentId={activeDesign.id} onPick={pickDesign} />;
