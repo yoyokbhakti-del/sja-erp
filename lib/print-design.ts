@@ -100,6 +100,8 @@ export const META_FIELDS: { key: string; label: string; get: (d: Row) => unknown
   { key: "currency", label: "Mata uang (kode)", get: (d) => d.currency || "IDR" },
   { key: "currency_name", label: "Mata uang (nama)", get: (d) => CURRENCY_NAMES[String(d.currency || "IDR")] ?? d.currency },
   { key: "credit_days", label: "Kredit (hari)", get: (d) => creditDays(d) },
+  { key: "sales_person", label: "Tenaga Penjualan", get: (d) => String((d.sales_person as Record<string, unknown> | null)?.name ?? "") },
+  { key: "sales_person_phone", label: "Telepon Tenaga Penjualan", get: (d) => String((d.sales_person as Record<string, unknown> | null)?.phone ?? "") },
   { key: "credit_term", label: "Termin bayar (Kredit 30 hari / Tunai)", get: (d) => {
       const n = creditDays(d);
       return n === "" ? "" : Number(n) === 0 ? "Tunai" : `Kredit ${n} hari`;

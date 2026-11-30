@@ -5,11 +5,12 @@ import { monthStart, periodFilters } from "@/lib/report-helpers";
 
 export default function SalesItems() {
   return (
-    <Report title="Penjualan per Barang & Pelanggan" source="v_sales_lines" landscape
+    <Report title="Penjualan per Barang, Pelanggan & Sales" source="v_sales_lines" landscape
       initial={{ posting_date_from: monthStart() }}
       filters={[
         ...periodFilters(),
         { key: "customer_id", label: "Pelanggan", type: "link", target: "customers" },
+        { key: "sales_person_id", label: "Tenaga Penjualan", type: "link", target: "sales_persons" },
         { key: "item_id", label: "Barang", type: "link", target: "items" },
         { key: "q", label: "Cari", type: "search", columns: ["invoice_no", "item_code", "item_name", "customer_name"] },
       ]}
@@ -29,9 +30,21 @@ export default function SalesItems() {
             { key: "qty", label: "Qty", type: "float" }, { key: "stock_uom", label: "Sat." },
             { key: "gross_amount", label: "Bruto", type: "currency" }, { key: "discount_amount", label: "Diskon", type: "currency" }, { key: "amount", label: "Netto", type: "currency" },
           ] },
+        { key: "sp", label: "Rekap per Tenaga Penjualan", group: ["sales_person_id"], sum: ["qty", "gross_amount", "discount_amount", "amount"], sortBy: { key: "amount", desc: true },
+          columns: [{ key: "sales_person_code", label: "Kode" }, { key: "sales_person_name", label: "Tenaga Penjualan" },
+            { key: "gross_amount", label: "Bruto", type: "currency" }, { key: "discount_amount", label: "Diskon", type: "currency" }, { key: "amount", label: "Netto", type: "currency" },
+          ] },
+        { key: "sp_cust", label: "Rekap per Sales & Pelanggan", group: ["sales_person_id", "customer_id"], sum: ["qty", "gross_amount", "discount_amount", "amount"], sortBy: { key: "sales_person_name" },
+          columns: [{ key: "sales_person_name", label: "Tenaga Penjualan" }, { key: "customer_code", label: "Kode" }, { key: "customer_name", label: "Pelanggan" },
+            { key: "gross_amount", label: "Bruto", type: "currency" }, { key: "discount_amount", label: "Diskon", type: "currency" }, { key: "amount", label: "Netto", type: "currency" },
+          ] },
+        { key: "sp_item", label: "Rekap per Sales & Barang", group: ["sales_person_id", "item_id"], sum: ["qty", "gross_amount", "discount_amount", "amount"], sortBy: { key: "sales_person_name" },
+          columns: [{ key: "sales_person_name", label: "Tenaga Penjualan" }, { key: "item_code", label: "Kode" }, { key: "item_name", label: "Nama Barang" },
+            { key: "qty", label: "Qty", type: "float" }, { key: "stock_uom", label: "Sat." }, { key: "amount", label: "Netto", type: "currency" },
+          ] },
         { key: "detail", label: "Rincian", sum: ["qty", "gross_amount", "discount_amount", "amount"],
           columns: [{ key: "posting_date", label: "Tanggal", type: "date" }, { key: "invoice_no", label: "No. Faktur", href: (r) => docUrl("sales_invoices", String(r.invoice_id)) },
-            { key: "customer_name", label: "Pelanggan" }, { key: "item_code", label: "Kode" }, { key: "item_name", label: "Nama Barang" },
+            { key: "customer_name", label: "Pelanggan" }, { key: "sales_person_name", label: "Sales" }, { key: "item_code", label: "Kode" }, { key: "item_name", label: "Nama Barang" },
             { key: "qty", label: "Qty", type: "float" }, { key: "stock_uom", label: "Sat." }, { key: "rate", label: "Harga", type: "currency" },
             { key: "discount_percent", label: "Disk %", type: "float" }, { key: "amount", label: "Jumlah", type: "currency" },
           ] },

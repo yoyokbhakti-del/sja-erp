@@ -171,6 +171,7 @@ const customers: DocType = {
       options: ["Distributor", "Poultry Shop", "Peternak", "Tambak", "Pemerintah", "Lainnya"] },
     { name: "payment_terms_days", label: "Termin Bayar (hari)", type: "int", default: 30 },
     { name: "credit_limit", label: "Plafon Kredit (0 = tanpa batas)", type: "currency" },
+    { name: "sales_person_id", label: "Tenaga Penjualan (bawaan)", type: "link", link: "sales_persons", inList: true, linkFilters: { disabled: false } },
     { name: "disabled", label: "Nonaktif", type: "check" },
     { name: "npwp", label: "NPWP", type: "data", section: "Kontak & Alamat" },
     { name: "contact_person", label: "Kontak", type: "data" },
@@ -178,6 +179,21 @@ const customers: DocType = {
     { name: "email", label: "Email", type: "data" },
     { name: "city", label: "Kota", type: "data", inList: true },
     { name: "address", label: "Alamat", type: "text" },
+  ],
+};
+
+const salesPersons: DocType = {
+  key: "sales_persons", slug: "sales-person", label: "Tenaga Penjualan", module: "Penjualan", isMaster: true, importable: true,
+  titleField: "code", subtitleField: "name", linkLabel: ["code", "name"],
+  searchFields: ["code", "name", "area"], orderBy: { column: "code", ascending: true },
+  fields: [
+    { name: "code", label: "Kode (otomatis)", type: "data", readOnly: true, inList: true },
+    { name: "name", label: "Nama", type: "data", required: true, inList: true },
+    { name: "area", label: "Wilayah / Area", type: "data", inList: true },
+    { name: "phone", label: "Telepon / WA", type: "data", inList: true },
+    { name: "email", label: "Email", type: "data" },
+    { name: "monthly_target", label: "Target Penjualan per Bulan (DPP)", type: "currency" },
+    { name: "disabled", label: "Nonaktif", type: "check" },
   ],
 };
 
@@ -350,6 +366,7 @@ const salesOrders: DocType = {
   fields: [
     ...docHeader(),
     { name: "customer_id", label: "Customer", type: "link", link: "customers", required: true, inList: true },
+    { name: "sales_person_id", label: "Tenaga Penjualan", type: "link", link: "sales_persons", inList: true, linkFilters: { disabled: false } },
     { name: "transaction_date", label: "Tanggal", type: "date", required: true, inList: true, default: today },
     { name: "delivery_date", label: "Tgl. Kirim", type: "date" },
     { name: "po_no", label: "No. PO Customer", type: "data" },
@@ -381,6 +398,7 @@ const deliveryNotes: DocType = {
   fields: [
     ...docHeader(),
     { name: "customer_id", label: "Customer", type: "link", link: "customers", required: true, inList: true },
+    { name: "sales_person_id", label: "Tenaga Penjualan", type: "link", link: "sales_persons", inList: true, linkFilters: { disabled: false } },
     { name: "posting_date", label: "Tanggal Kirim", type: "date", required: true, inList: true, default: today },
     { name: "sales_order_id", label: "Sales Order", type: "link", link: "sales_orders", readOnly: true, inList: true },
     { name: "set_warehouse_id", label: "Gudang Asal", type: "link", link: "warehouses" },
@@ -413,6 +431,7 @@ const salesInvoices: DocType = {
   fields: [
     ...docHeader(),
     { name: "customer_id", label: "Customer", type: "link", link: "customers", required: true, inList: true },
+    { name: "sales_person_id", label: "Tenaga Penjualan", type: "link", link: "sales_persons", inList: true, linkFilters: { disabled: false } },
     { name: "posting_date", label: "Tanggal", type: "date", required: true, inList: true, default: today },
     { name: "due_date", label: "Jatuh Tempo", type: "date", inList: true },
     { name: "faktur_pajak_no", label: "No. Faktur Pajak", type: "data" },
@@ -474,6 +493,7 @@ const salesReturns: DocType = {
   fields: [
     ...docHeader(),
     { name: "customer_id", label: "Customer", type: "link", link: "customers", required: true, inList: true },
+    { name: "sales_person_id", label: "Tenaga Penjualan", type: "link", link: "sales_persons", inList: true, linkFilters: { disabled: false } },
     { name: "posting_date", label: "Tanggal", type: "date", required: true, inList: true, default: today },
     { name: "sales_invoice_id", label: "Sales Invoice Asal", type: "link", link: "sales_invoices", required: true,
       linkFilters: { docstatus: 1 } },
@@ -680,7 +700,7 @@ export const DOCTYPES: DocType[] = [
   items, warehouses, stockEntries, stockReconciliations,
   boms, workOrders,
   suppliers, purchaseOrders, purchaseReceipts, purchaseInvoices, purchaseReturns,
-  customers, salesOrders, deliveryNotes, salesInvoices, salesReturns,
+  customers, salesPersons, salesOrders, deliveryNotes, salesInvoices, salesReturns,
   paymentEntries, journalEntries, accounts,
   uoms, itemGroups, companies,
 ];
@@ -738,7 +758,8 @@ export const MODULES: { name: DocType["module"]; reports?: { label: string; href
   ] },
   { name: "Penjualan", reports: [
     { label: "Penjualan per Faktur", href: "/reports/sales-invoices", perm: "sales_invoices" },
-    { label: "Penjualan per Barang & Pelanggan", href: "/reports/sales-items", perm: "sales_invoices" },
+    { label: "Penjualan per Barang, Pelanggan & Sales", href: "/reports/sales-items", perm: "sales_invoices" },
+    { label: "Pencapaian Target Sales", href: "/reports/sales-target", perm: "sales_invoices" },
     { label: "Pesanan Penjualan Belum Terkirim", href: "/reports/sales-orders-pending", perm: "sales_orders" },
     { label: "Pengiriman Barang", href: "/reports/deliveries", perm: "delivery_notes" },
     { label: "Umur Piutang", href: "/reports/receivable", perm: "sales_invoices" },

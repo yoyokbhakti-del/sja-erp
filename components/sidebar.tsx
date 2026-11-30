@@ -30,7 +30,7 @@ const DOC_ICON: Record<string, LucideIcon> = {
   items: Package, warehouses: Warehouse, stock_entries: ArrowLeftRight, stock_reconciliations: ClipboardCheck,
   boms: FlaskConical, work_orders: Factory,
   suppliers: Store, purchase_orders: ClipboardList, purchase_receipts: PackageCheck, purchase_invoices: Receipt, purchase_returns: Undo2,
-  customers: UserRound, sales_orders: ShoppingBag, delivery_notes: Truck, sales_invoices: FileText, sales_returns: Undo2,
+  customers: UserRound, sales_persons: Users, sales_orders: ShoppingBag, delivery_notes: Truck, sales_invoices: FileText, sales_returns: Undo2,
   payment_entries: HandCoins, journal_entries: NotebookPen, accounts: ListTree,
   uoms: Ruler, item_groups: Tags, companies: Building,
 };
@@ -42,7 +42,7 @@ const REPORT_ICON: Record<string, LucideIcon> = {
   "/reports/production": Factory, "/reports/production-materials": FlaskConical,
   "/reports/purchase-invoices": Receipt, "/reports/purchase-items": ShoppingCart, "/reports/purchase-orders-pending": ClipboardList, "/reports/receipts": PackageCheck,
   "/reports/sales-invoices": Receipt, "/reports/sales-items": ShoppingCart, "/reports/sales-orders-pending": ClipboardList, "/reports/deliveries": Truck,
-  "/reports/journal": NotebookPen,
+  "/reports/journal": NotebookPen, "/reports/sales-target": ChartPie,
   "/users": Users, "/print-designs": Printer, "/dm-layouts": Printer, "/audit-log": ScrollText,
 };
 

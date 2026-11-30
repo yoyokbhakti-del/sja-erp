@@ -132,6 +132,12 @@ export function DocForm({ dt, id }: { dt: DocType; id: string }) {
   const setField = (name: string, v: unknown, linkRow?: Row | null) => {
     setDoc((d) => ({ ...d, [name]: v, ...(linkRow !== undefined ? { [`${name}__l`]: linkRow } : {}) }));
     setDirty(true);
+    // pilih Customer -> isi Tenaga Penjualan bawaan customer bila masih kosong
+    if (name === "customer_id" && linkRow?.sales_person_id && dt.fields.some((f) => f.name === "sales_person_id") && !doc.sales_person_id) {
+      sb.from("sales_persons").select("*").eq("id", linkRow.sales_person_id).maybeSingle().then(({ data }) => {
+        if (data) setDoc((d) => (d.sales_person_id ? d : { ...d, sales_person_id: data.id, sales_person_id__l: data }));
+      });
+    }
   };
 
   const setCell = (i: number, f: Field, v: unknown, linkRow?: Row | null) => {

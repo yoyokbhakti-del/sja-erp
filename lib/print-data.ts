@@ -10,6 +10,7 @@ export function partyEmbed(dt: DocType) {
   const has = (n: string) => dt.fields.some((f) => f.name === n);
   if (has("supplier_id")) parts.push("party:suppliers!supplier_id(code,name,address,city,npwp,phone,contact_person,payment_terms_days)");
   if (has("customer_id")) parts.push("party:customers!customer_id(code,name,address,city,npwp,phone,contact_person,payment_terms_days)");
+  if (has("sales_person_id")) parts.push("sales_person:sales_persons!sales_person_id(code,name,phone)");
   for (const [col, tbl] of [["purchase_order_id", "purchase_orders"], ["purchase_receipt_id", "purchase_receipts"],
                             ["sales_order_id", "sales_orders"], ["delivery_note_id", "delivery_notes"]]) {
     if (!has(col)) continue;
