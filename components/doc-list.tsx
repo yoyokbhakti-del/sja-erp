@@ -70,6 +70,13 @@ export function DocList({ dt }: { dt: DocType }) {
       <PageHeader title={dt.label} sub={`${count} data`}>
         <Button variant="ghost" onClick={load} title="Muat ulang"><RefreshCw size={14} className={loading ? "animate-spin" : ""} /></Button>
         {dt.importable && can(dt.key, "write") && <ExcelImport dt={dt} onDone={load} />}
+        {can(dt.key, "write") && dt.listActions?.map((x) => (
+          <Button key={x.rpc} variant="outline" onClick={async () => {
+            if (!confirm(x.confirm)) return;
+            const { data, error } = await supabaseBrowser().rpc(x.rpc);
+            alert(error ? errMsg(error) : String(data ?? "Selesai"));
+          }}>{x.label}</Button>
+        ))}
         {can(dt.key, "write") && (
           <Button variant="primary" onClick={() => router.push(docUrl(dt.key, "new"))}><Plus size={14} /> Tambah {dt.label}</Button>
         )}

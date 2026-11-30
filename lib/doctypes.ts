@@ -67,6 +67,7 @@ export interface DocType {
   child?: ChildTable;
   makes?: MakeAction[];
   actions?: DocAction[];     // tombol khusus saat Draft
+  listActions?: { label: string; rpc: string; confirm: string }[];   // tombol di halaman daftar (RPC tanpa argumen, hasil teks)
   liveTotals?: (doc: Row, rows: Row[]) => Row;   // total yang dihitung langsung di form
   printTitle?: string | ((doc: Row) => string);
   importable?: boolean;      // tombol Upload Excel di daftar
@@ -184,6 +185,8 @@ const customers: DocType = {
 
 const salesPersons: DocType = {
   key: "sales_persons", slug: "sales-person", label: "Tenaga Penjualan", module: "Penjualan", isMaster: true, importable: true,
+  listActions: [{ label: "Isi sales transaksi lama", rpc: "fill_sales_person_from_customer",
+    confirm: "Isi Tenaga Penjualan yang masih kosong di Sales Order, Surat Jalan, Faktur & Retur lama, mengikuti sales bawaan tiap Customer? Dokumen yang sudah punya sales tidak diubah." }],
   titleField: "code", subtitleField: "name", linkLabel: ["code", "name"],
   searchFields: ["code", "name", "area"], orderBy: { column: "code", ascending: true },
   fields: [
