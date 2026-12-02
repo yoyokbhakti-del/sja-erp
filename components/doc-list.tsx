@@ -5,13 +5,14 @@ import { useRouter } from "next/navigation";
 import { Plus, RefreshCw, Search } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { byKey, docUrl, linkText, selectWithLinks, type DocType, type Field } from "@/lib/doctypes";
-import { number, rupiah, tanggal, errMsg } from "@/lib/format";
+import { number, rupiah, tanggal, errMsg, localISO } from "@/lib/format";
 import { Alert, Badge, Button, Card, Input, PageHeader, Select, Td, Th } from "@/components/ui";
 import { usePerms } from "@/components/perms";
 import { ExcelImport } from "@/components/excel-import";
 
 type Row = Record<string, unknown>;
 const PAGE = 50;
+const OVERDUE = "Lewat Jatuh Tempo";
 
 export function cellValue(f: Field, row: Row) {
   const v = row[f.name];
@@ -46,6 +47,7 @@ export function DocList({ dt }: { dt: DocType }) {
     if (term) query = query.or(dt.searchFields.map((f) => `${f}.ilike.%${term}%`).join(","));
     if (status === "Draft") query = query.eq("docstatus", 0);
     else if (status === "Dibatalkan") query = query.eq("docstatus", 2);
+    else if (status === OVERDUE) query = query.eq("docstatus", 1).gt("outstanding_amount", 0).lt("due_date", localISO());
     else if (status) query = query.eq("status", status);
     if (dt.orderBy) query = query.order(dt.orderBy.column, { ascending: dt.orderBy.ascending });
     const { data, count: c, error } = await query.range(page * PAGE, page * PAGE + PAGE - 1);
@@ -63,7 +65,7 @@ export function DocList({ dt }: { dt: DocType }) {
 
   const statusOptions = dt.key === "purchase_orders" ? ["Menunggu Penerimaan", "Diterima Sebagian", "Selesai"]
     : dt.key === "sales_orders" ? ["Menunggu Pengiriman", "Terkirim Sebagian", "Selesai"]
-    : dt.key.endsWith("invoices") ? ["Belum Dibayar"] : ["Submitted"];
+    : dt.key.endsWith("invoices") ? ["Belum Dibayar", "Dibayar Sebagian", OVERDUE, "Lunas"] : ["Submitted"];
 
   return (
     <div>
@@ -85,12 +87,12 @@ export function DocList({ dt }: { dt: DocType }) {
       <div className="mb-3 flex flex-wrap gap-2">
         <div className="relative w-72">
           <Search size={14} className="absolute left-2.5 top-2.5 text-zinc-400" />
-          <Input className="pl-8" placeholder={`Cari ${dt.searchFields.join(" / ")}…`} value={q}
+          <Input className="pl-8" placeholder={`Cari ${dt.searchFields.map((n) => (dt.fields.find((f) => f.name === n)?.label ?? n).toLowerCase()).join(" / ")}…`} value={q}
                  onChange={(e) => { setQ(e.target.value); setPage(0); }} />
         </div>
         {dt.submittable && (
           <Select className="w-52" value={status} onChange={(e) => { setStatus(e.target.value); setPage(0); }}
-                  options={["", "Draft", ...statusOptions, "Dibatalkan"]} />
+                  options={["", "Draft", ...statusOptions, "Dibatalkan"]} emptyLabel="Semua status" />
         )}
       </div>
 

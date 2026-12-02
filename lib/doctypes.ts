@@ -221,12 +221,13 @@ const companies: DocType = {
 };
 
 // --------------------------- TRANSAKSI --------------------------------
+const hasPpn = (d: Row) => Number(d.ppn_percent ?? 0) > 0;
 const tradeTotals = (): Field[] => [
-  { name: "ppn_percent", label: "PPN (%)", type: "percent", default: 11, section: "Total" },
+  { name: "ppn_percent", label: "PPN (%)", type: "percent", default: 0, section: "Total" },
   { name: "total_qty", label: "Total Qty", type: "float", readOnly: true },
-  { name: "net_total", label: "Total Sebelum Pajak", type: "currency", readOnly: true },
-  { name: "tax_amount", label: "PPN", type: "currency", readOnly: true },
-  { name: "grand_total", label: "Grand Total", type: "currency", readOnly: true, inList: true },
+  { name: "net_total", label: "Total Sebelum Pajak", type: "currency", readOnly: true, dependsOn: hasPpn },
+  { name: "tax_amount", label: "PPN", type: "currency", readOnly: true, dependsOn: hasPpn },
+  { name: "grand_total", label: "Total Akhir", type: "currency", readOnly: true, inList: true },
 ];
 
 const docHeader = (): Field[] => [
@@ -235,7 +236,7 @@ const docHeader = (): Field[] => [
 ];
 
 const stockEntries: DocType = {
-  key: "stock_entries", slug: "stock-entry", label: "Stock Entry", module: "Stok", submittable: true,
+  key: "stock_entries", slug: "stock-entry", label: "Mutasi Stok", module: "Stok", submittable: true,
   titleField: "name", subtitleField: "purpose", searchFields: ["name", "remarks"],
   orderBy: { column: "created_at", ascending: false }, printTitle: "BUKTI MUTASI STOK",
   fields: [
@@ -278,7 +279,7 @@ const purchaseOrders: DocType = {
     { name: "transaction_date", label: "Tanggal", type: "date", required: true, inList: true, default: today },
     { name: "schedule_date", label: "Tgl. Dibutuhkan", type: "date" },
     { name: "set_warehouse_id", label: "Gudang Tujuan", type: "link", link: "warehouses" },
-    { name: "per_received", label: "% Diterima", type: "percent", readOnly: true, inList: true },
+    { name: "per_received", dependsOn: (d) => !!d.id, label: "% Diterima", type: "percent", readOnly: true, inList: true },
     { name: "remarks", label: "Keterangan", type: "text" },
     ...tradeTotals(),
   ],
@@ -294,12 +295,12 @@ const purchaseOrders: DocType = {
       { name: "received_qty", label: "Diterima", type: "float", readOnly: true, width: "w-24" },
     ],
   },
-  makes: [{ label: "Purchase Receipt", rpc: "make_purchase_receipt", arg: "p_po", target: "purchase_receipts",
+  makes: [{ label: "Penerimaan Barang", rpc: "make_purchase_receipt", arg: "p_po", target: "purchase_receipts",
             when: (d) => Number(d.per_received) < 100 }],
 };
 
 const purchaseReceipts: DocType = {
-  key: "purchase_receipts", slug: "purchase-receipt", label: "Purchase Receipt", module: "Pembelian", submittable: true,
+  key: "purchase_receipts", slug: "purchase-receipt", label: "Penerimaan Barang", module: "Pembelian", submittable: true,
   titleField: "name", subtitleField: "supplier_id", searchFields: ["name", "supplier_delivery_note"],
   orderBy: { column: "created_at", ascending: false }, printTitle: "BUKTI PENERIMAAN BARANG",
   fields: [
@@ -326,11 +327,11 @@ const purchaseReceipts: DocType = {
       { name: "po_item_id", label: "", type: "data", readOnly: true, width: "hidden" },
     ],
   },
-  makes: [{ label: "Purchase Invoice", rpc: "make_purchase_invoice", arg: "p_pr", target: "purchase_invoices" }],
+  makes: [{ label: "Faktur Pembelian", rpc: "make_purchase_invoice", arg: "p_pr", target: "purchase_invoices" }],
 };
 
 const purchaseInvoices: DocType = {
-  key: "purchase_invoices", slug: "purchase-invoice", label: "Purchase Invoice", module: "Pembelian", submittable: true,
+  key: "purchase_invoices", slug: "purchase-invoice", label: "Faktur Pembelian", module: "Pembelian", submittable: true,
   titleField: "name", subtitleField: "supplier_id", searchFields: ["name", "bill_no", "faktur_pajak_no"],
   orderBy: { column: "created_at", ascending: false }, printTitle: "PURCHASE INVOICE",
   fields: [
@@ -339,8 +340,8 @@ const purchaseInvoices: DocType = {
     { name: "posting_date", label: "Tanggal", type: "date", required: true, inList: true, default: today },
     { name: "due_date", label: "Jatuh Tempo", type: "date", inList: true },
     { name: "bill_no", label: "No. Invoice Supplier", type: "data" },
-    { name: "faktur_pajak_no", label: "No. Faktur Pajak", type: "data" },
-    { name: "purchase_receipt_id", label: "Purchase Receipt", type: "link", link: "purchase_receipts", readOnly: true },
+    { name: "faktur_pajak_no", label: "No. Faktur Pajak", type: "data", dependsOn: (d) => hasPpn(d) || !!d.faktur_pajak_no },
+    { name: "purchase_receipt_id", label: "Penerimaan Barang", type: "link", link: "purchase_receipts", readOnly: true },
     { name: "is_opening", label: "Invoice Saldo Awal (hutang lama)", type: "check" },
     { name: "remarks", label: "Keterangan", type: "text" },
     ...tradeTotals(),
@@ -374,7 +375,7 @@ const salesOrders: DocType = {
     { name: "delivery_date", label: "Tgl. Kirim", type: "date" },
     { name: "po_no", label: "No. PO Customer", type: "data" },
     { name: "set_warehouse_id", label: "Gudang Asal", type: "link", link: "warehouses" },
-    { name: "per_delivered", label: "% Terkirim", type: "percent", readOnly: true, inList: true },
+    { name: "per_delivered", dependsOn: (d) => !!d.id, label: "% Terkirim", type: "percent", readOnly: true, inList: true },
     { name: "remarks", label: "Keterangan", type: "text" },
     ...tradeTotals(),
   ],
@@ -390,12 +391,12 @@ const salesOrders: DocType = {
       { name: "delivered_qty", label: "Terkirim", type: "float", readOnly: true, width: "w-24" },
     ],
   },
-  makes: [{ label: "Delivery Note", rpc: "make_delivery_note", arg: "p_so", target: "delivery_notes",
+  makes: [{ label: "Surat Jalan", rpc: "make_delivery_note", arg: "p_so", target: "delivery_notes",
             when: (d) => Number(d.per_delivered) < 100 }],
 };
 
 const deliveryNotes: DocType = {
-  key: "delivery_notes", slug: "delivery-note", label: "Delivery Note", module: "Penjualan", submittable: true,
+  key: "delivery_notes", slug: "delivery-note", label: "Surat Jalan", module: "Penjualan", submittable: true,
   titleField: "name", subtitleField: "customer_id", searchFields: ["name", "vehicle_no"],
   orderBy: { column: "created_at", ascending: false }, printTitle: "SURAT JALAN",
   fields: [
@@ -424,11 +425,11 @@ const deliveryNotes: DocType = {
       { name: "so_item_id", label: "", type: "data", readOnly: true, width: "hidden" },
     ],
   },
-  makes: [{ label: "Sales Invoice", rpc: "make_sales_invoice", arg: "p_dn", target: "sales_invoices" }],
+  makes: [{ label: "Invoice", rpc: "make_sales_invoice", arg: "p_dn", target: "sales_invoices" }],
 };
 
 const salesInvoices: DocType = {
-  key: "sales_invoices", slug: "sales-invoice", label: "Sales Invoice", module: "Penjualan", submittable: true,
+  key: "sales_invoices", slug: "sales-invoice", label: "Invoice", module: "Penjualan", submittable: true,
   titleField: "name", subtitleField: "customer_id", searchFields: ["name", "faktur_pajak_no"],
   orderBy: { column: "created_at", ascending: false }, printTitle: "INVOICE",
   fields: [
@@ -437,8 +438,8 @@ const salesInvoices: DocType = {
     { name: "sales_person_id", label: "Tenaga Penjualan", type: "link", link: "sales_persons", inList: true, linkFilters: { disabled: false } },
     { name: "posting_date", label: "Tanggal", type: "date", required: true, inList: true, default: today },
     { name: "due_date", label: "Jatuh Tempo", type: "date", inList: true },
-    { name: "faktur_pajak_no", label: "No. Faktur Pajak", type: "data" },
-    { name: "delivery_note_id", label: "Delivery Note", type: "link", link: "delivery_notes", readOnly: true },
+    { name: "faktur_pajak_no", label: "No. Faktur Pajak", type: "data", dependsOn: (d) => hasPpn(d) || !!d.faktur_pajak_no },
+    { name: "delivery_note_id", label: "Surat Jalan", type: "link", link: "delivery_notes", readOnly: true },
     { name: "is_opening", label: "Invoice Saldo Awal (piutang lama)", type: "check" },
     { name: "remarks", label: "Keterangan", type: "text" },
     ...tradeTotals(),
@@ -631,7 +632,7 @@ const accounts: DocType = {
 };
 
 const paymentEntries: DocType = {
-  key: "payment_entries", slug: "payment-entry", label: "Payment Entry", module: "Akuntansi", submittable: true,
+  key: "payment_entries", slug: "payment-entry", label: "Pembayaran", module: "Akuntansi", submittable: true,
   titleField: "name", subtitleField: "payment_type", searchFields: ["name", "reference_no", "remarks"],
   orderBy: { column: "created_at", ascending: false },
   printTitle: (d) => (d.payment_type === "Terima" ? "BUKTI PENERIMAAN KAS/BANK" : d.payment_type === "Bayar" ? "BUKTI PENGELUARAN KAS/BANK" : "BUKTI TRANSFER KAS/BANK"),
@@ -654,8 +655,8 @@ const paymentEntries: DocType = {
   child: {
     table: "payment_entry_references", label: "Alokasi ke Invoice",
     fields: [
-      { name: "sales_invoice_id", label: "Sales Invoice", type: "link", link: "sales_invoices", width: "min-w-48" },
-      { name: "purchase_invoice_id", label: "Purchase Invoice", type: "link", link: "purchase_invoices", width: "min-w-48" },
+      { name: "sales_invoice_id", label: "Invoice", type: "link", link: "sales_invoices", width: "min-w-48" },
+      { name: "purchase_invoice_id", label: "Faktur Pembelian", type: "link", link: "purchase_invoices", width: "min-w-48" },
       { name: "outstanding_amount", label: "Sisa Tagihan", type: "currency", readOnly: true, width: "w-36" },
       { name: "allocated_amount", label: "Dialokasikan", type: "currency", required: true, width: "w-40" },
     ],
@@ -669,7 +670,7 @@ const paymentEntries: DocType = {
 };
 
 const journalEntries: DocType = {
-  key: "journal_entries", slug: "journal-entry", label: "Journal Entry", module: "Akuntansi", submittable: true,
+  key: "journal_entries", slug: "journal-entry", label: "Jurnal Umum", module: "Akuntansi", submittable: true,
   titleField: "name", subtitleField: "voucher_type", searchFields: ["name", "cheque_no", "remarks"],
   orderBy: { column: "created_at", ascending: false }, printTitle: "BUKTI JURNAL",
   fields: [

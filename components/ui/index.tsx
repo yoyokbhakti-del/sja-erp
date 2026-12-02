@@ -31,9 +31,9 @@ export const Textarea = (p: React.TextareaHTMLAttributes<HTMLTextAreaElement> & 
   <textarea {...p} className={cn("min-h-20 w-full rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-sm outline-none focus:border-zinc-400 focus:bg-white disabled:bg-zinc-100", p.className)} />
 );
 
-export const Select = ({ options, className, ...p }: React.SelectHTMLAttributes<HTMLSelectElement> & { options: string[] }) => (
+export const Select = ({ options, emptyLabel = "—", className, ...p }: React.SelectHTMLAttributes<HTMLSelectElement> & { options: string[]; emptyLabel?: string }) => (
   <select {...p} className={cn("h-8 w-full rounded-md border border-zinc-200 bg-zinc-50 px-2 text-sm outline-none focus:border-zinc-400 disabled:bg-zinc-100", className)}>
-    {options.map((o) => <option key={o} value={o}>{o || "—"}</option>)}
+    {options.map((o) => <option key={o} value={o}>{o || emptyLabel}</option>)}
   </select>
 );
 

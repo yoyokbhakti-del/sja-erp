@@ -326,7 +326,7 @@ export function DocForm({ dt, id }: { dt: DocType; id: string }) {
           }}>{a.label}</Button>
         ))}
         {docstatus === 1 && can(dt.key, "cancel") && (
-          <Button variant="outline" onClick={cancelDoc} disabled={busy}><Undo2 size={14} /> Cancel</Button>
+          <Button variant="outline" className="border-red-300 text-red-600 hover:bg-red-50" onClick={cancelDoc} disabled={busy}><Undo2 size={14} /> Batalkan</Button>
         )}
         {editable && (dirty || isNew || !dt.submittable) && (
           <Button variant="primary" onClick={save} disabled={busy}><Save size={14} /> Simpan</Button>
