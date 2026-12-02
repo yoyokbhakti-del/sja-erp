@@ -75,7 +75,11 @@ export function PrintStyle({ opts }: { opts: PrintOpts }) {
   .rp-doc .no-print, .rp-doc [role="alert"] { display: none !important; }
   .rp-doc > div, .rp-doc .rp-card { border: none !important; box-shadow: none !important; background: none !important; overflow: visible !important; border-radius: 0 !important; }
   .rp-doc table { width: 100%; border-collapse: collapse; font-size: 8.5pt; }
-  .rp-doc th, .rp-doc td { border: 0.5pt solid #000 !important; padding: 1.2mm 1.5mm !important; color: #000 !important; background: none !important; }
+  .rp-doc th, .rp-doc td { border: 0.5pt solid #000 !important; padding: 1mm 1.5mm !important; color: #000 !important; background: none !important; font-size: 8pt !important; line-height: 1.25 !important; }
+  .rp-doc th { white-space: normal !important; vertical-align: bottom; }
+  .rp-doc td { vertical-align: top; }
+  .rp-doc .rp-nw { white-space: nowrap !important; }
+  .rp-doc .rp-summary { width: auto !important; min-width: 90mm; margin-bottom: 4mm; }
   .rp-doc thead { display: table-header-group; }
   .rp-doc thead th { background: #e5e5e5 !important; font-weight: 700; text-transform: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .rp-doc tfoot td { font-weight: 700; }

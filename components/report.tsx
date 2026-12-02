@@ -12,6 +12,7 @@ type Row = Record<string, unknown>;
 export type Col = {
   key: string; label: string; type?: "text" | "float" | "currency" | "date" | "datetime" | "int";
   href?: (r: Row) => string | null; display?: (r: Row) => string; tone?: (r: Row) => string;
+  nowrap?: boolean;          // jangan dipecah ke baris baru saat dicetak
 };
 export type Filter =
   | { key: string; label: string; type: "link"; target: string }
@@ -57,8 +58,11 @@ function aggregate(rows: Row[], v: View): Row[] {
   return out;
 }
 
-export function Report({ title, source, columns, filters = [], order, initial = {}, extra, totals = [], views, landscape }: {
-  title: string; source: string; columns?: Col[]; filters?: Filter[];
+/** Ringkasan kecil di atas tabel: jumlah & total per nilai kolom (mis. per kelompok umur). */
+export type Summary = { title: string; by: string; value: string; order?: string[]; byLabel?: string };
+
+export function Report({ title, source, columns, filters = [], order, initial = {}, extra, totals = [], views, landscape, summary }: {
+  title: string; source: string; columns?: Col[]; filters?: Filter[]; summary?: Summary;
   order?: { column: string; ascending: boolean }[]; initial?: Record<string, unknown>;
   extra?: (q: any) => any; totals?: string[]; // eslint-disable-line @typescript-eslint/no-explicit-any
   views?: View[]; landscape?: boolean;
@@ -76,6 +80,18 @@ export function Report({ title, source, columns, filters = [], order, initial = 
   const cols = view.columns;
   const rows = useMemo(() => aggregate(raw, view), [raw, view]);
   const sums = view.sum ?? [];
+  const summaryRows = useMemo(() => {
+    if (!summary) return [];
+    const m = new Map<string, { n: number; v: number }>();
+    for (const k of summary.order ?? []) m.set(k, { n: 0, v: 0 });
+    for (const r of raw) {
+      const k = String(r[summary.by] ?? "");
+      const a = m.get(k) ?? { n: 0, v: 0 };
+      a.n += 1; a.v += Number(r[summary.value] ?? 0); m.set(k, a);
+    }
+    return [...m.entries()].map(([k, a]) => ({ k, ...a }));
+  }, [raw, summary]);
+  const summaryTotal = summaryRows.reduce((s, x) => s + x.v, 0);
 
   useEffect(() => {
     const t = setTimeout(async () => {
@@ -185,6 +201,32 @@ export function Report({ title, source, columns, filters = [], order, initial = 
         </div>
       )}
       {err && <div className="mb-3"><Alert>{err}</Alert></div>}
+      {summary && summaryRows.length > 0 && (
+        <Card className="rp-card mb-3 w-full max-w-xl overflow-x-auto">
+          <table className="rp-summary w-full">
+            <thead><tr>
+              <Th>{summary.byLabel ?? summary.title}</Th><Th className="text-right">Jumlah</Th>
+              <Th className="text-right">Total</Th><Th className="text-right">%</Th>
+            </tr></thead>
+            <tbody>
+              {summaryRows.map((x) => (
+                <tr key={x.k}>
+                  <Td className="rp-nw">{x.k}</Td>
+                  <Td className="rp-nw text-right tabular-nums">{number(x.n)}</Td>
+                  <Td className="rp-nw text-right tabular-nums">{rupiah(x.v)}</Td>
+                  <Td className="rp-nw text-right tabular-nums">{summaryTotal ? `${number(Math.round((x.v / summaryTotal) * 1000) / 10)}%` : ""}</Td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot><tr className="font-semibold">
+              <Td className="bg-zinc-50">Total</Td>
+              <Td className="rp-nw bg-zinc-50 text-right tabular-nums">{number(summaryRows.reduce((s, x) => s + x.n, 0))}</Td>
+              <Td className="rp-nw bg-zinc-50 text-right tabular-nums">{rupiah(summaryTotal)}</Td>
+              <Td className="rp-nw bg-zinc-50 text-right tabular-nums">{summaryTotal ? "100%" : ""}</Td>
+            </tr></tfoot>
+          </table>
+        </Card>
+      )}
       <Card className="rp-card overflow-x-auto">
         <table className="w-full">
           <thead><tr>{cols.map((c) => <Th key={c.key} className={num(c) ? "text-right" : ""}>{c.label}</Th>)}</tr></thead>
@@ -195,7 +237,7 @@ export function Report({ title, source, columns, filters = [], order, initial = 
                   const href = c.href?.(r);
                   const v = c.display ? c.display(r) : fmt(c, r[c.key]);
                   return (
-                    <Td key={c.key} className={cn(num(c) && "text-right tabular-nums", c.tone?.(r))}>
+                    <Td key={c.key} className={cn(num(c) && "text-right tabular-nums", (num(c) || c.type === "date" || c.type === "datetime" || c.href || c.nowrap) && "rp-nw", c.tone?.(r))}>
                       {href ? <Link href={href} className="hover:underline">{v}</Link> : v}
                     </Td>
                   );
@@ -207,7 +249,7 @@ export function Report({ title, source, columns, filters = [], order, initial = 
           {sums.length > 0 && rows.length > 0 && (
             <tfoot><tr className="font-semibold">
               {cols.map((c, i) => (
-                <Td key={c.key} className={cn("bg-zinc-50", num(c) && "text-right tabular-nums")}>
+                <Td key={c.key} className={cn("bg-zinc-50 rp-nw", num(c) && "text-right tabular-nums")}>
                   {sums.includes(c.key) || c.key === view.count ? fmt(c, rows.reduce((s, r) => s + Number(r[c.key] ?? 0), 0)) : i === 0 ? "Total" : ""}
                 </Td>
               ))}
