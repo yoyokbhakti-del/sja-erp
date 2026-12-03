@@ -1,6 +1,6 @@
 # Rancangan: Menu Pengaturan Penomoran
 
-Tanggal: 2 Desember 2026 · Status: menunggu persetujuan pemilik
+Tanggal: 2 Desember 2026 · Status: disetujui pemilik 3 Des 2026
 
 ## Maksud
 
@@ -50,6 +50,7 @@ Semua memakai pemisah spasi, tahun 2 digit, bulan 2 digit, 4 digit, dan nomor ke
 - Mengetik nomor dokumen secara manual di form.
 - Kode master (CUS-0001, SUP-0001, FG-0001, dan sejenisnya), yang memakai mekanisme terpisah.
 - Mengubah angka penghitung dari menu (misalnya "lanjutkan dari 0050").
+- Bulan dalam angka romawi.
 
 ## Anti-tujuan (gagal walaupun "jalan")
 
@@ -84,13 +85,13 @@ Tabel baru `numbering_settings`:
 | `prefix` | teks awalan, mis. `INV.` |
 | `separator` | teks antara awalan dan bagian nomor: `''`, `' '`, `'-'`, `'/'`, `'.'` |
 | `year_format` | `none` · `YY` · `YYYY` |
-| `month_format` | `none` · `MM` · `ROMAN` (I–XII) |
+| `month_format` | `none` · `MM` (tanpa angka romawi, atas permintaan pemilik) |
 | `digits` | 3–8 |
 | `reset` | `never` · `yearly` · `monthly` |
 | `updated_at`, `updated_by` | jejak perubahan (audit trigger seperti master lain) |
 
-Susunan nomor: `prefix + separator + tahun + bulan + nomor urut`. Kalau bulan romawi, tahun dan bulan dipisah
-garis miring supaya terbaca, mis. `INV/XII/26/0001`. Ini keputusan builder dan boleh diubah.
+Susunan nomor: `prefix + separator + tahun + bulan + nomor urut`. Bulan selalu 2 angka (`01`–`12`); pilihan
+angka romawi sengaja tidak disediakan (keputusan pemilik, 3 Des 2026).
 
 ### Pembuat nomor
 
@@ -142,7 +143,6 @@ Mulai saat itu, dokumen baru bernomor format baru. Dokumen lama tidak disentuh.
 ## Yang diserahkan ke builder
 
 - Teks label, ikon menu, dan tata letak persis halaman, mengikuti gaya halaman Pengaturan yang ada.
-- Bentuk persis gabungan bulan romawi.
 - Contoh data pratinjau di `lib/print-design.ts` (`SO-2026-00001`, dan sejenisnya) diganti ke format baru supaya pratinjau Desain Cetakan sesuai.
 - `supabase/setup_all.sql` (skrip pemasangan lengkap) ikut diperbarui kalau memang dirawat bersama migrasi.
 - Tes: pembuatan nomor (format, reset bulanan dan tahunan, awalan diganti, lewati nomor terpakai), lalu uji di aplikasi bahwa SO dan Invoice baru bernomor `SO. 2612xxxx` / `INV. 2612xxxx`.
