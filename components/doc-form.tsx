@@ -339,6 +339,7 @@ export function DocForm({ dt, id }: { dt: DocType; id: string }) {
           <Button variant="primary" onClick={submit} disabled={busy}><Send size={14} /> Submit</Button>
         )}
       </PageHeader>
+      {dt.intro && <p className="mb-3 rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-800">{dt.intro}</p>}
 
       <div className="space-y-3">
         {err && <Alert onClose={() => setErr("")}>{err}</Alert>}
@@ -361,7 +362,7 @@ export function DocForm({ dt, id }: { dt: DocType; id: string }) {
               })}
             </ul>
             <div className="mt-2">
-              {usedBy.some((u) => !byKey[String(u.doctype)] || ["Submitted", "Selesai", "Lunas", "Dibayar Sebagian", "Belum Dibayar", "Menunggu Penerimaan", "Menunggu Pengiriman", "Diterima Sebagian", "Terkirim Sebagian"].includes(String(u.status)))
+              {usedBy.some((u) => !byKey[String(u.doctype)] || ["Submitted", "Selesai", "Lunas", "Belum Ditagih", "Sudah Ditagih", "Dibayar Sebagian", "Belum Dibayar", "Menunggu Penerimaan", "Menunggu Pengiriman", "Diterima Sebagian", "Terkirim Sebagian"].includes(String(u.status)))
                 ? <>Data ini sudah dipakai di transaksi yang sah, jadi tidak boleh dihapus.{dt.fields.some((f) => f.name === "disabled") && <> Centang <b>Nonaktif</b> lalu Simpan supaya tidak muncul lagi di pilihan.</>}</>
                 : <>Hapus dulu dokumen Draft/Dibatalkan di atas (buka dokumennya → ikon tempat sampah), lalu coba hapus lagi.</>}
             </div>

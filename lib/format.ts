@@ -16,9 +16,9 @@ export const waktu = (v: unknown) =>
 export function statusColor(status?: string | null, docstatus?: number | null) {
   if (docstatus === 2 || status === "Dibatalkan") return "bg-red-50 text-red-700 ring-red-200";
   if (status === "Draft" || docstatus === 0) return "bg-zinc-100 text-zinc-700 ring-zinc-200";
-  if (status === "Selesai" || status === "Lunas") return "bg-emerald-50 text-emerald-700 ring-emerald-200";
+  if (status === "Selesai" || status === "Lunas" || status === "Sudah Ditagih") return "bg-emerald-50 text-emerald-700 ring-emerald-200";
   if (status?.includes("Sebagian")) return "bg-amber-50 text-amber-700 ring-amber-200";
-  if (status === "Belum Dibayar" || status?.startsWith("Menunggu")) return "bg-orange-50 text-orange-700 ring-orange-200";
+  if (status === "Belum Dibayar" || status === "Belum Ditagih" || status?.startsWith("Menunggu")) return "bg-orange-50 text-orange-700 ring-orange-200";
   return "bg-blue-50 text-blue-700 ring-blue-200";
 }
 

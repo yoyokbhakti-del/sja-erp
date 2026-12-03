@@ -72,6 +72,7 @@ export interface DocType {
   listActions?: { label: string; rpc: string; confirm: string }[];   // tombol di halaman daftar (RPC tanpa argumen, hasil teks)
   liveTotals?: (doc: Row, rows: Row[]) => Row;   // total yang dihitung langsung di form
   printTitle?: string | ((doc: Row) => string);
+  intro?: string;            // teks pengantar di atas form
   importable?: boolean;      // tombol Upload Excel di daftar
 }
 
@@ -305,11 +306,15 @@ const purchaseReceipts: DocType = {
   key: "purchase_receipts", slug: "purchase-receipt", label: "Penerimaan Barang", module: "Pembelian", submittable: true,
   titleField: "name", subtitleField: "supplier_id", searchFields: ["name", "supplier_delivery_note"],
   orderBy: { column: "created_at", ascending: false }, printTitle: "BUKTI PENERIMAAN BARANG",
+  intro: "Centang \"Nota/faktur supplier ikut datang\" bila nota supplier diterima bersama barang: Faktur Pembelian dibuat otomatis saat disubmit, dengan harga dari baris di bawah (sesuaikan dulu bila harga di nota berbeda). Bila nota menyusul, penerimaan ini berstatus Belum Ditagih sampai fakturnya dibuat.",
   fields: [
     ...docHeader(),
     { name: "supplier_id", label: "Supplier", type: "link", link: "suppliers", required: true, inList: true },
     { name: "posting_date", label: "Tanggal Terima", type: "date", required: true, inList: true, default: today },
     { name: "supplier_delivery_note", label: "No. Surat Jalan Supplier", type: "data" },
+    { name: "invoice_received", label: "Nota/faktur supplier ikut datang", type: "check" },
+    { name: "bill_no", label: "No. Nota Supplier", type: "data", required: true, dependsOn: (d) => !!d.invoice_received },
+    { name: "bill_due_date", label: "Jatuh Tempo (kosong = sesuai tempo supplier)", type: "date", dependsOn: (d) => !!d.invoice_received },
     { name: "purchase_order_id", label: "Purchase Order", type: "link", link: "purchase_orders", readOnly: true, inList: true },
     { name: "set_warehouse_id", label: "Gudang Terima", type: "link", link: "warehouses" },
     { name: "remarks", label: "Keterangan", type: "text" },
@@ -335,13 +340,14 @@ const purchaseReceipts: DocType = {
 const purchaseInvoices: DocType = {
   key: "purchase_invoices", slug: "purchase-invoice", label: "Faktur Pembelian", module: "Pembelian", submittable: true,
   titleField: "name", subtitleField: "supplier_id", searchFields: ["name", "bill_no", "faktur_pajak_no"],
-  orderBy: { column: "created_at", ascending: false }, printTitle: "PURCHASE INVOICE",
+  orderBy: { column: "created_at", ascending: false }, printTitle: "FAKTUR PEMBELIAN",
+  intro: "Catat di sini tagihan (nota/faktur) yang Anda terima dari supplier. Dokumen ini tidak dikirim ke siapa pun — isinya disalin dari nota supplier.",
   fields: [
     ...docHeader(),
     { name: "supplier_id", label: "Supplier", type: "link", link: "suppliers", required: true, inList: true },
-    { name: "posting_date", label: "Tanggal", type: "date", required: true, inList: true, default: today },
+    { name: "bill_no", label: "No. Nota/Faktur Supplier", type: "data" },
+    { name: "posting_date", label: "Tanggal Nota", type: "date", required: true, inList: true, default: today },
     { name: "due_date", label: "Jatuh Tempo", type: "date", inList: true },
-    { name: "bill_no", label: "No. Invoice Supplier", type: "data" },
     { name: "faktur_pajak_no", label: "No. Faktur Pajak", type: "data", dependsOn: (d) => hasPpn(d) || !!d.faktur_pajak_no },
     { name: "purchase_receipt_id", label: "Penerimaan Barang", type: "link", link: "purchase_receipts", readOnly: true },
     { name: "is_opening", label: "Invoice Saldo Awal (hutang lama)", type: "check" },

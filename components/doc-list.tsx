@@ -58,14 +58,19 @@ export function DocList({ dt }: { dt: DocType }) {
   }
 
   useEffect(() => {
-    const initial = new URLSearchParams(window.location.search).get("q");
+    const params = new URLSearchParams(window.location.search);
+    const initial = params.get("q");
     if (initial) setQ(initial);
+    const st = params.get("status");
+    if (st) setStatus(st);
   }, []);
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t); }, [q, status, page]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const statusOptions = dt.key === "purchase_orders" ? ["Menunggu Penerimaan", "Diterima Sebagian", "Selesai"]
     : dt.key === "sales_orders" ? ["Menunggu Pengiriman", "Terkirim Sebagian", "Selesai"]
-    : dt.key.endsWith("invoices") ? ["Belum Dibayar", "Dibayar Sebagian", OVERDUE, "Lunas"] : ["Submitted"];
+    : dt.key.endsWith("invoices") ? ["Belum Dibayar", "Dibayar Sebagian", OVERDUE, "Lunas"]
+    : dt.key === "purchase_receipts" ? ["Belum Ditagih", "Sudah Ditagih"]
+    : dt.key === "purchase_returns" ? ["Selesai"] : ["Submitted"];
 
   return (
     <div>

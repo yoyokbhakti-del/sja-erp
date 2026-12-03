@@ -309,8 +309,13 @@ function RecentTx() {
 
 function Attention() {
   const s = useSummary();
+  const { data: unbilled } = useQuery(() => supabaseBrowser().from("purchase_receipts").select("grand_total")
+    .eq("docstatus", 1).eq("status", "Belum Ditagih").then(({ data }) => (data as Row[]) ?? []));
   if (!s) return <Loading />;
+  const unbilledTotal = (unbilled ?? []).reduce((t, r) => t + Number(r.grand_total ?? 0), 0);
   const items: [string, number, string, "bad" | "warn"][] = [
+    [`Penerimaan belum ditagih${unbilledTotal ? ` (${rupiah(unbilledTotal)})` : ""}`, unbilled?.length ?? 0,
+     "/app/purchase-receipt?status=Belum%20Ditagih", "warn"],
     ["PO belum diterima", s.po_open, docUrl("purchase_orders"), "warn"],
     ["SO belum dikirim", s.so_open, docUrl("sales_orders"), "warn"],
     ["Batch exp. ≤ 90 hari", s.expiring_90, "/reports/batch-stock", "warn"],
