@@ -1,6 +1,6 @@
 # Rancangan: Merapikan Alur Pembelian (Penerimaan Barang → Faktur Pembelian)
 
-Tanggal: 3 Desember 2026 · Status: menunggu persetujuan pemilik
+Tanggal: 3 Desember 2026 · Status: disetujui pemilik 3 Des 2026
 
 ## Maksud
 
