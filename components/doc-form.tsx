@@ -7,6 +7,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { byKey, defaultsFor, docUrl, linkText, selectWithLinks, type DocType, type Field } from "@/lib/doctypes";
 import { cn, errMsg, number, rupiah, waktu } from "@/lib/format";
 import { Alert, Badge, Button, Card, Input, PageHeader, Select, Textarea } from "@/components/ui";
+import { resolveLinkFilters } from "@/lib/link-filters";
 import { LinkField } from "@/components/link-field";
 import { usePerms } from "@/components/perms";
 
@@ -28,12 +29,12 @@ function childSelect(fields: Field[]) {
   return parts.join(",");
 }
 
-function FieldInput({ f, value, row, onChange, disabled }: {
-  f: Field; value: unknown; row: Row; onChange: (v: unknown, linkRow?: Row | null) => void; disabled: boolean;
+function FieldInput({ f, value, row, parent, onChange, disabled }: {
+  f: Field; value: unknown; row: Row; parent?: Row; onChange: (v: unknown, linkRow?: Row | null) => void; disabled: boolean;
 }) {
   const ro = disabled || f.readOnly;
   if (f.type === "link") {
-    return <LinkField target={f.link!} value={value} disabled={ro} filters={f.linkFilters}
+    return <LinkField target={f.link!} value={value} disabled={ro} filters={resolveLinkFilters(f.linkFilters, parent ?? row)}
                       label={linkText(byKey[f.link!], row[`${f.name}__l`] as Row)}
                       onChange={(v, r) => onChange(v, r)} />;
   }
@@ -146,7 +147,10 @@ export function DocForm({ dt, id }: { dt: DocType; id: string }) {
       const next: Row = { ...r, [f.name]: v };
       if (linkRow !== undefined) next[`${f.name}__l`] = linkRow;
       if (f.name === "item_id" && linkRow) {
-        for (const cf of dt.child!.fields) if (cf.fetchFrom && !r[cf.name]) next[cf.name] = linkRow[cf.fetchFrom];
+        for (const cf of dt.child!.fields) if (cf.fetchFrom && !cf.fetchOn && !r[cf.name]) next[cf.name] = linkRow[cf.fetchFrom];
+      }
+      for (const cf of dt.child!.fields) {
+        if (cf.fetchFrom && cf.fetchOn?.includes(f.name)) next[cf.name] = linkRow ? linkRow[cf.fetchFrom] : null;
       }
       return next;
     }));
@@ -373,7 +377,7 @@ export function DocForm({ dt, id }: { dt: DocType; id: string }) {
           return (
             <div key={si}>
               {isTotals && dt.child && (
-                <ChildTable dt={dt} rows={rows} editable={editable}
+                <ChildTable dt={dt} rows={rows} parent={doc} editable={editable}
                   onCell={setCell} onAdd={addRow}
                   onRemove={(i) => { const r = rows[i]; if (!r.__new) setRemoved((x) => [...x, String(r.id)]); setRows(rows.filter((_, j) => j !== i)); setDirty(true); }} />
               )}
@@ -390,7 +394,7 @@ export function DocForm({ dt, id }: { dt: DocType; id: string }) {
                 </div>
               </Card>
               {si === sections.length - 1 && !sections.some((x) => x.title === "Total") && dt.child && (
-                <div className="mt-3"><ChildTable dt={dt} rows={rows} editable={editable} onCell={setCell} onAdd={addRow}
+                <div className="mt-3"><ChildTable dt={dt} rows={rows} parent={doc} editable={editable} onCell={setCell} onAdd={addRow}
                   onRemove={(i) => { const r = rows[i]; if (!r.__new) setRemoved((x) => [...x, String(r.id)]); setRows(rows.filter((_, j) => j !== i)); setDirty(true); }} /></div>
               )}
             </div>
@@ -430,11 +434,11 @@ export function DocForm({ dt, id }: { dt: DocType; id: string }) {
   );
 }
 
-function ChildTable({ dt, rows, editable, onCell, onAdd, onRemove }: {
-  dt: DocType; rows: Row[]; editable: boolean;
+function ChildTable({ dt, rows, parent, editable, onCell, onAdd, onRemove }: {
+  dt: DocType; rows: Row[]; parent: Row; editable: boolean;
   onCell: (i: number, f: Field, v: unknown, r?: Row | null) => void; onAdd: () => void; onRemove: (i: number) => void;
 }) {
-  const fields = dt.child!.fields.filter((f) => f.width !== "hidden");
+  const fields = dt.child!.fields.filter((f) => f.width !== "hidden" && (!f.dependsOn || f.dependsOn(parent)));
   return (
     <Card className="overflow-x-auto">
       <div className="flex items-center justify-between px-4 pt-3 text-sm font-semibold text-zinc-700">{dt.child!.label}</div>
@@ -458,7 +462,7 @@ function ChildTable({ dt, rows, editable, onCell, onAdd, onRemove }: {
                     <div className={cn("flex h-8 items-center px-2 text-xs text-zinc-600", NUMERIC.includes(f.type) && "justify-end tabular-nums")}>{f.type === "currency" ? rupiah(r[f.name]) : NUMERIC.includes(f.type) ? number(r[f.name]) : String(r[f.name] ?? "")}</div>
                   ) : (
                     <>
-                      <FieldInput f={f} value={r[f.name]} row={r} disabled={!editable} onChange={(v, lr) => onCell(i, f, v, lr)} />
+                      <FieldInput f={f} value={r[f.name]} row={r} parent={parent} disabled={!editable} onChange={(v, lr) => onCell(i, f, v, lr)} />
                       {f.name === "qty" && (r.item_id__l as Row)?.stock_uom ? (
                         <div className="px-1 pt-0.5 text-[10px] text-zinc-400">{String((r.item_id__l as Row).stock_uom)}</div>
                       ) : null}

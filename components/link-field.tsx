@@ -1,4 +1,5 @@
 "use client";
+import { splitFilterKey } from "@/lib/link-filters";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
@@ -39,7 +40,11 @@ export function LinkField({ target, value, label, onChange, disabled, className,
       if (dt.fields.some((f) => f.name === "disabled")) q = q.eq("disabled", false);
       if (dt.submittable) q = q.eq("docstatus", 1);
       const f = filters ?? (target === "accounts" ? { is_group: false } : {});
-      for (const [k, v] of Object.entries(f)) q = q.eq(k, v as string);
+      for (const [k, v] of Object.entries(f)) {
+        const [col, op] = splitFilterKey(k);
+        q = op === "gt" ? q.gt(col, v) : op === "gte" ? q.gte(col, v) : op === "lt" ? q.lt(col, v)
+          : op === "lte" ? q.lte(col, v) : op === "neq" ? q.neq(col, v) : q.eq(col, v as string);
+      }
       q = dt.orderBy ? q.order(dt.orderBy.column, { ascending: dt.orderBy.ascending }) : q.order(cols[1] ?? valueField);
       const { data } = await q;
       setRows((data as Row[]) ?? []);

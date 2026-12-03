@@ -4,6 +4,7 @@
 //   2) daftarkan field-nya di sini -> list, form, filter otomatis jadi.
 // =====================================================================
 
+import type { LinkFilters } from "./link-filters";
 import { localISO } from "@/lib/format";
 
 export type FieldType =
@@ -24,7 +25,8 @@ export interface Field {
   width?: string;              // lebar kolom di tabel anak (tailwind)
   fetchFrom?: string;          // tabel anak: ambil nilai dari item saat item dipilih
   dependsOn?: (doc: Record<string, unknown>) => boolean;
-  linkFilters?: Record<string, unknown>;   // filter tambahan untuk pilihan link
+  linkFilters?: LinkFilters;   // filter pilihan link: nilai tetap atau fungsi dari dokumen induk
+  fetchOn?: string[];          // tabel anak: isi dari fetchFrom saat link ini dipilih (bawaan: item_id)
 }
 
 export interface ChildTable {
@@ -655,10 +657,16 @@ const paymentEntries: DocType = {
   child: {
     table: "payment_entry_references", label: "Alokasi ke Invoice",
     fields: [
-      { name: "sales_invoice_id", label: "Invoice", type: "link", link: "sales_invoices", width: "min-w-48" },
-      { name: "purchase_invoice_id", label: "Faktur Pembelian", type: "link", link: "purchase_invoices", width: "min-w-48" },
-      { name: "outstanding_amount", label: "Sisa Tagihan", type: "currency", readOnly: true, width: "w-36" },
-      { name: "allocated_amount", label: "Dialokasikan", type: "currency", required: true, width: "w-40" },
+      { name: "sales_invoice_id", label: "Invoice", type: "link", link: "sales_invoices", width: "min-w-48",
+        dependsOn: (d) => d.payment_type !== "Bayar",
+        linkFilters: (d) => ({ customer_id: d.customer_id, "outstanding_amount.gt": 0 }) },
+      { name: "purchase_invoice_id", label: "Faktur Pembelian", type: "link", link: "purchase_invoices", width: "min-w-48",
+        dependsOn: (d) => d.payment_type !== "Terima",
+        linkFilters: (d) => ({ supplier_id: d.supplier_id, "outstanding_amount.gt": 0 }) },
+      { name: "outstanding_amount", label: "Sisa Tagihan", type: "currency", readOnly: true, width: "w-36",
+        fetchFrom: "outstanding_amount", fetchOn: ["sales_invoice_id", "purchase_invoice_id"] },
+      { name: "allocated_amount", label: "Dialokasikan", type: "currency", required: true, width: "w-40",
+        fetchFrom: "outstanding_amount", fetchOn: ["sales_invoice_id", "purchase_invoice_id"] },
     ],
   },
   actions: [{ label: "Ambil Invoice Belum Lunas", rpc: "get_outstanding_invoices", arg: "p_pe",
