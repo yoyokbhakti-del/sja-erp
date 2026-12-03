@@ -779,6 +779,7 @@ export const MODULES: { name: DocType["module"]; reports?: { label: string; href
     { label: "Pengguna & Role", href: "/users", perm: "users" },
     { label: "Desain Cetakan", href: "/print-designs", perm: "print_designs" },
     { label: "Cetak LX-310 Surat Jalan", href: "/dm-layouts", perm: "print_designs" },
+    { label: "Penomoran Dokumen", href: "/numbering", perm: "numbering" },
     { label: "Audit Trail", href: "/audit-log", perm: "audit_log" },
   ] },
 ];

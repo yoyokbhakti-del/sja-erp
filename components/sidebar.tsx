@@ -9,7 +9,7 @@ import { usePathname } from "next/navigation";
 import {
   ArrowLeftRight, BookOpen, Boxes, Building, ChartColumn, ChartPie, ChevronRight, ClipboardCheck, ClipboardList,
   Factory, FileText, FlaskConical, HandCoins, Hourglass, Landmark, LayoutDashboard, Layers, Library, ListTree,
-  LogOut, NotebookPen, Package, PackageCheck, Printer, Receipt, Ruler, Scale, ScrollText, Settings, Shield,
+  LogOut, NotebookPen, Package, PackageCheck, Printer, Hash, Receipt, Ruler, Scale, ScrollText, Settings, Shield,
   ShoppingBag, ShoppingCart, Store, Tags, TriangleAlert, Truck, Undo2, UserRound, Users, Wallet, Warehouse, X,
   type LucideIcon,
 } from "lucide-react";
@@ -43,7 +43,7 @@ const REPORT_ICON: Record<string, LucideIcon> = {
   "/reports/purchase-invoices": Receipt, "/reports/purchase-items": ShoppingCart, "/reports/purchase-orders-pending": ClipboardList, "/reports/receipts": PackageCheck,
   "/reports/sales-invoices": Receipt, "/reports/sales-items": ShoppingCart, "/reports/sales-orders-pending": ClipboardList, "/reports/deliveries": Truck,
   "/reports/journal": NotebookPen, "/reports/sales-target": ChartPie,
-  "/users": Users, "/print-designs": Printer, "/dm-layouts": Printer, "/audit-log": ScrollText,
+  "/users": Users, "/print-designs": Printer, "/dm-layouts": Printer, "/numbering": Hash, "/audit-log": ScrollText,
 };
 
 type Entry = { href: string; label: string; Icon: LucideIcon };
