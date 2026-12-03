@@ -29,7 +29,7 @@ create table if not exists public.numbering_settings (
 );
 
 create or replace function public.numbering_settings_touch()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql set search_path = public as $$
 begin
   new.updated_at := now();
   new.updated_by := auth.uid();
