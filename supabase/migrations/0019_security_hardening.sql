@@ -15,10 +15,16 @@ revoke execute on function public.apply_selling_prices(uuid),
   public.make_work_order(uuid)
 from public, anon;
 
--- 3. Tabel sisa app lain yang terbuka
-alter table public.transactions enable row level security;
-alter table public.transfers enable row level security;
-alter table public.budgets enable row level security;
+-- 3. Tabel sisa app lain yang terbuka (hanya ada di DB produksi; dilewati di DB baru)
+do $$
+declare t text;
+begin
+  foreach t in array array['transactions', 'transfers', 'budgets'] loop
+    if to_regclass('public.' || t) is not null then
+      execute format('alter table public.%I enable row level security', t);
+    end if;
+  end loop;
+end $$;
 
 -- 4. Kunci search_path
 alter function public._child_of set search_path = public;
